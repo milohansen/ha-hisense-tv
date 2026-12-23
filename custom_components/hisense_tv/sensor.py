@@ -6,11 +6,13 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_PLAYING, STATE_PAUSED
 from homeassistant.core import HomeAssistant, callback, Event
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_JELLYFIN_ENTITY, DOMAIN
+from .cec_volume import ReceiverVolume
+from .const import CONF_JELLYFIN_ENTITY, DOMAIN, SIGNAL_RECEIVER_VOLUME
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,8 +33,8 @@ async def async_setup_entry(
     if airplay_info:
         entities.append(HisenseTVDisplayInfoSensor(hass, entry, airplay_info))
 
-    if entities:
-        async_add_entities(entities)
+    entities.append(HisenseTVReceiverVolumeSensor(hass, entry))
+    async_add_entities(entities)
 
 
 class _SensorBase(SensorEntity):
@@ -129,4 +131,43 @@ class HisenseTVDisplayInfoSensor(_SensorBase):
             "serial_number": self._info.serial_number,
             "device_id": self._info.device_id,
             "model": self._info.model,
+        }
+
+
+class HisenseTVReceiverVolumeSensor(_SensorBase):
+    """Volume of the ARC receiver, as last reported to the TV over HDMI-CEC."""
+
+    _attr_name = "Receiver Volume"
+    _attr_icon = "mdi:volume-high"
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        super().__init__(hass, entry)
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_receiver_volume"
+        self._volume: ReceiverVolume | None = None
+
+    async def async_added_to_hass(self) -> None:
+        self._unsub.append(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_RECEIVER_VOLUME.format(self._entry.entry_id),
+                self._handle_volume,
+            )
+        )
+
+    @callback
+    def _handle_volume(self, volume: ReceiverVolume) -> None:
+        self._volume = volume
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> int | None:
+        return self._volume.display_level if self._volume else None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        if self._volume is None:
+            return {}
+        return {
+            "cec_level": self._volume.cec_level,
+            "muted": self._volume.muted,
         }

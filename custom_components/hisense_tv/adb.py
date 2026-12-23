@@ -14,6 +14,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
+from .cec_volume import CEC_VOLUME_COMMAND, ReceiverVolume, parse_receiver_volume
 from .ha_adb_common import AdbClientBase, ensure_adb_key as _ensure_adb_key
 from .ha_adb_common import MediaSessionInfo  # noqa: F401  (re-export)
 from .ha_adb_common.media_session import parse_all_media_sessions
@@ -49,6 +50,7 @@ class HisenseTVState:
     active_app: str | None = None
     media_session: MediaSessionInfo | None = None
     all_media_sessions: list[MediaSessionInfo] = field(default_factory=list)
+    receiver_volume: ReceiverVolume | None = None
 
 
 def ensure_adb_key(hass_config_dir: str) -> str:
@@ -85,7 +87,9 @@ class AdbClient(AdbClientBase):
             "echo '---SEPARATOR---'; "
             "dumpsys activity activities 2>/dev/null | grep mResumedActivity; "
             "echo '---SEPARATOR---'; "
-            "dumpsys media_session 2>/dev/null | head -100"
+            "dumpsys media_session 2>/dev/null | head -100; "
+            "echo '---SEPARATOR---'; "
+            + CEC_VOLUME_COMMAND
         )
 
         if not result:
@@ -159,6 +163,10 @@ class AdbClient(AdbClientBase):
         if len(parts) >= 9:
             state.all_media_sessions = parse_all_media_sessions(parts[8])
             state.media_session = state.all_media_sessions[0] if state.all_media_sessions else None
+
+        # 10. Receiver volume over HDMI-CEC
+        if len(parts) >= 10:
+            state.receiver_volume = parse_receiver_volume(parts[9])
 
         return state
 

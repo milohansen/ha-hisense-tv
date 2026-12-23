@@ -12,6 +12,9 @@ from .ha_adb_common.const import (  # noqa: F401
 
 DOMAIN = "hisense_tv"
 
+# Dispatcher signal carrying the receiver volume, formatted with the entry id
+SIGNAL_RECEIVER_VOLUME = "hisense_tv_receiver_volume_{}"
+
 CONF_JELLYFIN_ENTITY = "jellyfin_entity"
 CONF_RECEIVER_ENTITY = "receiver_entity"
 CONF_RECEIVER_INPUT = "receiver_input"

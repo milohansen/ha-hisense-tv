@@ -88,6 +88,7 @@ Requirements: Settings > System > Developer options > ADB debugging enabled on t
 | Media Player | `media_player` | Main entity with power, input, volume, playback controls |
 | Now Playing | `sensor` | Formatted now-playing string from Jellyfin |
 | Display Info | `sensor` | Static display capabilities from AirPlay |
+| Receiver Volume | `sensor` | Last volume an ARC receiver reported over HDMI-CEC, read over ADB, also in standby. Converted to the receiver's own numbers with a formula fitted to a Sony STR-DH590; the raw level is the `cec_level` attribute |
 | Pair ADB | `button` | Initiate or re-pair ADB connection |
 
 ## Development

@@ -34,6 +34,7 @@ from homeassistant.components.media_player import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_PLAYING, STATE_PAUSED
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback, Event
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
@@ -59,6 +60,7 @@ from .const import (
     MODE_BOTH,
     MODE_DISPLAY_ONLY,
     MODE_SOURCE_EARC,
+    SIGNAL_RECEIVER_VOLUME,
 )
 
 ATTR_MEDIA_DAG_ACTIVE_SOURCE_ENTITY = "media_dag_active_source_entity"
@@ -227,6 +229,12 @@ class HisenseTVMediaPlayer(MediaPlayerEntity):
             if not self._adb:
                 return
             self._adb_state = await self._adb.poll()
+            if self._adb_state.receiver_volume is not None:
+                async_dispatcher_send(
+                    self.hass,
+                    SIGNAL_RECEIVER_VOLUME.format(self._entry.entry_id),
+                    self._adb_state.receiver_volume,
+                )
             if self._adb_state.awake:
                 self._running_apps = await self._adb.poll_running_apps()
             else:
