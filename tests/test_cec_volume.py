@@ -1,4 +1,4 @@
-"""Tests for the receiver volume parser."""
+"""Tests for the receiver volume and power parsers."""
 
 import importlib.util
 import sys
@@ -48,3 +48,60 @@ def test_mute_bit_is_separate_from_level():
 )
 def test_ignores_missing_unknown_and_unrelated_reports(output):
     assert cec_volume.parse_receiver_volume(output) is None
+
+
+def _message(time, body, direction="R"):
+    return f"    [{direction}] time=2026-01-01 {time} message=<X> {body}"
+
+
+TV_TURNED_OFF = [
+    _message("12:46:23", "5F:72:00"),
+    _message("12:46:23", "50:7A:15"),
+    _message("12:46:23", "50:C5"),
+]
+
+
+@pytest.mark.parametrize(
+    ("messages", "expected"),
+    [
+        pytest.param(TV_TURNED_OFF, False, id="tv-off-takes-receiver-down"),
+        pytest.param(
+            [
+                *TV_TURNED_OFF,
+                _message("12:46:26", "50:7A:15"),
+                _message("12:46:27", "50:C0"),
+            ],
+            True,
+            id="receiver-back-on",
+        ),
+        pytest.param(
+            [*TV_TURNED_OFF, _message("12:46:26", "50:7A:15")],
+            True,
+            id="later-volume-report",
+        ),
+        pytest.param([_message("12:51:55", "50:7A:14")], True, id="knob-turn"),
+        pytest.param(
+            [
+                _message("12:52:01", "50:7A:16"),
+                _message("12:52:09", "5F:72:00"),
+                _message("12:52:09", "50:7A:16"),
+            ],
+            False,
+            id="receiver-off",
+        ),
+        pytest.param([_message("12:00:00", "50:90:00")], True, id="reports-on"),
+        pytest.param([_message("12:00:00", "50:90:01")], False, id="reports-standby"),
+        pytest.param([_message("12:00:00", "5F:84:50:00:05")], True, id="hdmi-port-5"),
+        pytest.param([], None, id="empty"),
+        pytest.param(
+            [_message("12:00:00", "05:90:01", direction="S")], None, id="sent-by-tv"
+        ),
+        pytest.param(
+            [_message("12:00:00", "30:90:00"), _message("12:00:01", "3F:84:30:00:05")],
+            None,
+            id="other-device",
+        ),
+    ],
+)
+def test_receiver_power(messages, expected):
+    assert cec_volume.parse_receiver_power("\n".join(messages)) is expected

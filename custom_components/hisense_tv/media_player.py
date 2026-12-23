@@ -60,6 +60,7 @@ from .const import (
     MODE_BOTH,
     MODE_DISPLAY_ONLY,
     MODE_SOURCE_EARC,
+    SIGNAL_RECEIVER_POWER,
     SIGNAL_RECEIVER_VOLUME,
 )
 
@@ -234,6 +235,12 @@ class HisenseTVMediaPlayer(MediaPlayerEntity):
                     self.hass,
                     SIGNAL_RECEIVER_VOLUME.format(self._entry.entry_id),
                     self._adb_state.receiver_volume,
+                )
+            if self._adb_state.receiver_on is not None:
+                async_dispatcher_send(
+                    self.hass,
+                    SIGNAL_RECEIVER_POWER.format(self._entry.entry_id),
+                    self._adb_state.receiver_on,
                 )
             if self._adb_state.awake:
                 self._running_apps = await self._adb.poll_running_apps()

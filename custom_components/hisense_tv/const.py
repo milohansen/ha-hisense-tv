@@ -14,6 +14,8 @@ DOMAIN = "hisense_tv"
 
 # Dispatcher signal carrying the receiver volume, formatted with the entry id
 SIGNAL_RECEIVER_VOLUME = "hisense_tv_receiver_volume_{}"
+# Dispatcher signal: whether the receiver is on (bool)
+SIGNAL_RECEIVER_POWER = "hisense_tv_receiver_power_{}"
 
 CONF_JELLYFIN_ENTITY = "jellyfin_entity"
 CONF_RECEIVER_ENTITY = "receiver_entity"
